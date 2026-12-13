@@ -101,6 +101,33 @@
   .coupon .c { font-family: 'Bagel Fat One'; font-size: 26px; line-height: 1.2; margin-top: 6px; }
   .coupon .n { font-size: 13px; margin-top: 8px; }
   .card .btn { margin-top: 20px; }
+  .legend { flex-wrap: wrap; row-gap: 4px; }
+  .combo { display: flex; justify-content: space-between; align-items: center; min-height: 26px; font-size: 14px; font-weight: 700; }
+  .combo .x { font-family: 'Bagel Fat One'; font-weight: 400; font-size: 20px; color: var(--tomato); }
+  .combo .best { color: #4d5a50; font-weight: 600; font-size: 13px; }
+  .ch.gold .bag { background: linear-gradient(160deg, #fff2a8, #f1c232 45%, #d49a12); box-shadow: 0 0 18px 4px rgba(255,214,80,.85), inset 0 -8px 0 rgba(0,0,0,.08); }
+  .ch.gold .tag { background: #fff; color: #b07c00; }
+  .ch.ice .bomb { background: radial-gradient(circle at 35% 30%, #e8f7ff, #7cc3ea 55%, #3a86b8); }
+  .ch.ice .cap { background: #9fd3f0; } .ch.ice .fuse { border-color: #cfeefe; }
+  .ch.ice .spark { background: radial-gradient(circle, #fff, #bde7ff 50%, transparent 72%); }
+  .ch.ice .tag { background: #fff; color: #2b6f99; }
+  .ch.boss { left: 6%; width: 88%; height: 92%; }
+  .ch.boss .box { background: #b9452f; }
+  .ch.boss .tag { background: var(--forest); color: var(--mustard); }
+  .hp { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; gap: 4px; pointer-events: none; }
+  .hp i { width: 12px; height: 12px; border-radius: 50%; background: var(--mustard); border: 2px solid var(--forest); }
+  .hp i.off { background: transparent; }
+  .hole.bonk .ch { animation: bonk .15s; }
+  @keyframes bonk { 50% { transform: scale(.9, 1.08); } }
+  .board.frozen::before { content: "얼었어요! ❄"; position: absolute; inset: 0; z-index: 5; border-radius: 28px; background: rgba(190,230,255,.55); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; font-family: 'Bagel Fat One'; font-size: 30px; color: #2b6f99; }
+  .board.fever { box-shadow: 0 0 0 4px var(--mustard), 0 0 28px 6px rgba(236,185,63,.8); animation: feverPulse .6s infinite alternate; }
+  @keyframes feverPulse { to { box-shadow: 0 0 0 4px var(--tomato), 0 0 36px 10px rgba(228,106,79,.75); } }
+  .banner { position: absolute; left: 50%; top: 42%; z-index: 6; transform: translate(-50%, -50%); font-family: 'Bagel Fat One'; font-size: 44px; color: var(--mustard); text-shadow: 0 3px 0 var(--forest), 0 0 20px rgba(0,0,0,.3); white-space: nowrap; pointer-events: none; animation: banner 1.1s forwards; }
+  @keyframes banner { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
+  .tiers { display: grid; gap: 6px; margin-top: 14px; text-align: left; font-size: 14px; }
+  .tiers div { display: flex; justify-content: space-between; gap: 8px; background: var(--sand); border-radius: 12px; padding: 8px 12px; }
+  .tiers div.on { background: var(--mustard); font-weight: 700; }
+  .newbest { display: inline-block; margin-top: 8px; background: var(--tomato); color: #fff; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
 </style>
 </head>
 <body>
@@ -111,6 +138,7 @@
     <div><span>남은 시간</span><b id="time">30</b></div>
   </div>
   <div class="timebar"><i id="bar"></i></div>
+  <div class="combo"><span>콤보 <span class="x" id="combo">x1</span></span><span class="best">최고 점수 <b id="best">0</b></span></div>
   <div class="legend" id="legend"></div>
   <div class="board" id="board"></div>
   <button class="btn" id="startBtn">게임 시작</button>
@@ -119,7 +147,8 @@
 <div class="overlay show" id="intro">
   <div class="card">
     <h2>피키를 잡아라!</h2>
-    <p>30초 동안 구멍 9개에서 친구들이 불쑥 나와요. <b id="goalTxt"></b>점 이상 모으면 쿠폰을 드려요.</p>
+    <p>30초 동안 친구들을 잡아요. 연속으로 맞히면 <b>콤보</b>로 점수가 2배·3배! 마지막 10초는 <b>피버 타임</b>이에요.</p>
+    <div class="tiers" id="tiersIntro"></div>
     <div class="rules" id="rules"></div>
     <button class="btn" id="introBtn">시작하기</button>
   </div>
@@ -130,34 +159,49 @@
     <h2 id="resTitle">시간 끝!</h2>
     <div class="big" id="resScore">0</div>
     <div class="stats" id="resStats"></div>
+    <div id="newBest"></div>
     <p id="resMsg"></p>
     <div class="coupon" id="coupon" hidden>
       <div class="t">US PICK US COUPON</div>
       <div class="c" id="couponText"></div>
       <div class="n">(수업용 가상 쿠폰)</div>
     </div>
+    <div class="tiers" id="tiersRes"></div>
     <button class="btn alt" id="againBtn">다시 하기</button>
   </div>
 </div>
 
 <script>
-  // ↓ 쿠폰 내용, 목표 점수, 점수 규칙은 여기서 바꾸세요
-  const COUPON = '첫 구매대행 수수료 50% 할인';
-  const GOAL = 50, DURATION = 30;
-  const BOMB_PENALTY = 5;
+  // ↓ 쿠폰 구간, 시간, 점수 규칙은 여기서 바꾸세요
+  const TIERS = [
+    { min: 60,  text: '수수료 30% 할인' },
+    { min: 80,  text: '수수료 50% 할인' },
+    { min: 100, text: '수수료 50% 할인 + 무료배송' }
+  ];
+  const GOAL = TIERS[0].min, DURATION = 30, FEVER_AT = 10, FREEZE_MS = 2000;
+  const BEST_KEY = 'picky-game-best';
 
   const FACE = '<div class="eye l"></div><div class="eye r"></div>';
+  const BAG = (cls, tag) => '<div class="ch picky ' + cls + '"><div class="handle"></div><div class="bag">' + FACE + '<div class="cheek l"></div><div class="cheek r"></div><div class="mouth"></div><div class="tag">' + tag + '</div></div></div>';
+  const BOX = (cls, tag) => '<div class="ch boxy ' + cls + '"><div class="box">' + FACE + '<div class="cheek l"></div><div class="cheek r"></div><div class="mouth"></div><div class="tag">' + tag + '</div></div><div class="lid"></div><div class="bow"></div></div>';
+  const BOMB = (cls, tag) => '<div class="ch bomber ' + cls + '"><div class="bomb">' + FACE + '<div class="tag">' + tag + '</div></div><div class="cap"></div><div class="fuse"></div><div class="spark"></div></div>';
   const CHARS = {
-    picky:  { name: '피키',  pts: 1, label: '+1',  html: '<div class="ch picky"><div class="handle"></div><div class="bag">' + FACE + '<div class="cheek l"></div><div class="cheek r"></div><div class="mouth"></div><div class="tag">US</div></div></div>' },
-    boxy:   { name: '박시',  pts: 2, label: '+2',  html: '<div class="ch boxy"><div class="box">' + FACE + '<div class="cheek l"></div><div class="cheek r"></div><div class="mouth"></div><div class="tag">+2</div></div><div class="lid"></div><div class="bow"></div></div>' },
-    bomber: { name: '폭탄',  pts: -BOMB_PENALTY, label: '-' + BOMB_PENALTY, html: '<div class="ch bomber"><div class="bomb">' + FACE + '<div class="tag">BOOM</div></div><div class="cap"></div><div class="fuse"></div><div class="spark"></div></div>' }
+    picky:  { name: '피키',     pts: 1,  label: '+1',  desc: '쇼핑백 친구',     stay: 750,  html: BAG('', 'US') },
+    boxy:   { name: '박시',     pts: 2,  label: '+2',  desc: '선물상자',        stay: 520,  html: BOX('', '+2') },
+    gold:   { name: '황금 피키', pts: 5,  label: '+5',  desc: '아주 가끔, 빨리 숨어요', stay: 480, html: BAG('gold', '+5') },
+    boss:   { name: '보스 박시', pts: 10, label: '+10', desc: '3번 연타!',       stay: 2000, hp: 3, html: BOX('boss', 'BOSS') },
+    bomber: { name: '폭탄',     pts: -5, label: '-5',  desc: '감점 + 콤보 끊김', stay: 1100, bad: true, html: BOMB('', 'BOOM') },
+    ice:    { name: '얼음 폭탄', pts: 0,  label: '❄',   desc: '2초 동안 얼어요',  stay: 1100, bad: true, html: BOMB('ice', 'ICE') }
   };
 
   const $ = id => document.getElementById(id);
-  $('goalLbl').textContent = '/ ' + GOAL; $('goalTxt').textContent = GOAL;
-  const desc = { picky: '쇼핑백 친구', boxy: '가끔 나오는 선물상자', bomber: '누르면 감점!' };
-  $('rules').innerHTML = Object.entries(CHARS).map(([k, c]) => '<div><div class="pic"><div class="stage">' + c.html + '</div></div><b>' + c.label + '</b>' + c.name + '<br>' + desc[k] + '</div>').join('');
-  $('legend').innerHTML = Object.values(CHARS).map(c => '<span><span class="mini"><span class="stage">' + c.html + '</span></span>' + c.name + ' ' + c.label + '</span>').join('');
+  const tiersHtml = sc => TIERS.map(t => '<div class="' + (sc != null && tierFor(sc) === t ? 'on' : '') + '"><span>' + t.min + '점 이상</span><span>' + t.text + '</span></div>').join('');
+  const tierFor = sc => TIERS.filter(t => sc >= t.min).pop() || null;
+  $('goalLbl').textContent = '/ ' + GOAL;
+  $('tiersIntro').innerHTML = tiersHtml(null);
+  $('rules').innerHTML = Object.values(CHARS).map(c => '<div><div class="pic"><div class="stage">' + c.html + '</div></div><b>' + c.label + '</b>' + c.name + '<br>' + c.desc + '</div>').join('');
+  $('legend').innerHTML = Object.values(CHARS).map(c => '<span><span class="mini"><span class="stage">' + c.html + '</span></span>' + c.label + '</span>').join('');
+  let best = +(localStorage.getItem(BEST_KEY) || 0); $('best').textContent = best;
 
   const board = $('board');
   const holes = [];
@@ -165,62 +209,85 @@
     const h = document.createElement('div');
     h.className = 'hole'; h.innerHTML = '<div class="clip"></div>';
     h.addEventListener('pointerdown', e => { e.preventDefault(); whack(h); });
-    board.appendChild(h); holes.push({ el: h, clip: h.firstChild, type: null, timer: null });
+    board.appendChild(h); holes.push({ el: h, clip: h.firstChild, type: null, timer: null, hp: 0 });
   }
 
-  let score = 0, left = DURATION, running = false, tick = null, spawnTimer = null, counts = {};
+  let score = 0, left = DURATION, running = false, tick = null, spawnTimer = null, counts = {}, combo = 0, frozenUntil = 0, fever = false;
+
+  const mult = () => combo >= 10 ? 3 : combo >= 5 ? 2 : 1;
+  function setCombo(n) { combo = n; $('combo').textContent = 'x' + mult() + (combo > 1 ? ' · ' + combo + '연속' : ''); }
+  function pop(h, text, cls) { const p = document.createElement('div'); p.className = 'pop ' + (cls || ''); p.textContent = text; h.appendChild(p); setTimeout(() => p.remove(), 550); }
+  function banner(text) { const b = document.createElement('div'); b.className = 'banner'; b.textContent = text; board.appendChild(b); setTimeout(() => b.remove(), 1100); }
+  function vib(p) { if (navigator.vibrate) navigator.vibrate(p); }
 
   function whack(h) {
+    if (!running || Date.now() < frozenUntil) return;
     const s = holes.find(x => x.el === h);
-    if (!running || !s.type || h.classList.contains('hit')) return;
+    if (!s.type || h.classList.contains('hit')) { setCombo(0); return; }
     const c = CHARS[s.type];
-    score = Math.max(0, score + c.pts); counts[s.type] = (counts[s.type] || 0) + 1;
-    $('score').textContent = score;
+    if (c.hp && --s.hp > 0) {
+      h.classList.remove('bonk'); void h.offsetWidth; h.classList.add('bonk');
+      drawHp(s); pop(h, s.hp + '번 더!', 'two'); vib(15); return;
+    }
+    counts[s.type] = (counts[s.type] || 0) + 1;
     h.classList.add('hit');
-    const p = document.createElement('div');
-    p.className = 'pop' + (c.pts < 0 ? ' bad' : c.pts > 1 ? ' two' : ''); p.textContent = c.label;
-    h.appendChild(p); setTimeout(() => p.remove(), 550);
-    if (c.pts < 0) {
-      board.classList.remove('shake', 'flash'); void board.offsetWidth; board.classList.add('shake', 'flash');
-      if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
-    } else if (navigator.vibrate) navigator.vibrate(20);
+    if (c.bad) {
+      setCombo(0);
+      if (s.type === 'ice') { frozenUntil = Date.now() + FREEZE_MS; board.classList.add('frozen'); setTimeout(() => board.classList.remove('frozen'), FREEZE_MS); pop(h, '❄', 'bad'); vib([40, 30, 40]); }
+      else { score = Math.max(0, score + c.pts); pop(h, c.label, 'bad'); board.classList.remove('shake', 'flash'); void board.offsetWidth; board.classList.add('shake', 'flash'); vib([80, 40, 120]); }
+    } else {
+      setCombo(combo + 1);
+      const m = mult(), pts = c.pts * m;
+      score += pts; pop(h, '+' + pts + (m > 1 ? ' x' + m : ''), c.pts > 1 || m > 1 ? 'two' : '');
+      if (combo === 5 || combo === 10) banner('콤보 x' + m + '!');
+      vib(20);
+    }
+    $('score').textContent = score;
     clearTimeout(s.timer);
     s.timer = setTimeout(() => hide(s), 200);
   }
 
-  function hide(s) { s.el.classList.remove('up', 'hit'); s.type = null; }
+  function drawHp(s) { const el = s.el.querySelector('.hp'); if (el) el.innerHTML = Array.from({ length: CHARS.boss.hp }, (_, i) => '<i class="' + (i < s.hp ? '' : 'off') + '"></i>').join(''); }
+  function hide(s) { s.el.classList.remove('up', 'hit', 'bonk'); s.type = null; const hp = s.el.querySelector('.hp'); if (hp) hp.remove(); }
 
   function pickType() {
-    const t = 1 - left / DURATION;                 // 0 → 1 over the game
-    const bombP = 0.14 + t * 0.12, boxP = 0.16;
-    const r = Math.random();
-    return r < bombP ? 'bomber' : r < bombP + boxP ? 'boxy' : 'picky';
+    const t = 1 - left / DURATION, r = Math.random();
+    const bossOut = holes.some(s => s.type === 'boss');
+    const table = [['gold', 0.04], ['boss', bossOut ? 0 : 0.05], ['ice', 0.07], ['bomber', 0.10 + t * 0.10], ['boxy', 0.16]];
+    let acc = 0;
+    for (const [k, p] of table) { acc += p; if (r < acc) return k; }
+    return 'picky';
   }
 
   function spawn() {
     if (!running) return;
     const free = holes.filter(s => !s.type);
-    const active = 9 - free.length, maxActive = left > 20 ? 2 : 3;
+    const active = 9 - free.length, maxActive = fever ? 4 : left > 20 ? 2 : 3;
     if (free.length && active < maxActive) {
       const s = free[Math.floor(Math.random() * free.length)];
-      const type = pickType(), speed = Math.max(0.6, left / DURATION);
-      s.type = type; s.clip.innerHTML = CHARS[type].html;
+      const type = pickType(), c = CHARS[type], speed = Math.max(0.6, left / DURATION);
+      s.type = type; s.clip.innerHTML = c.html;
+      if (c.hp) { s.hp = c.hp; const hp = document.createElement('div'); hp.className = 'hp'; s.el.appendChild(hp); drawHp(s); }
       void s.el.offsetWidth; s.el.classList.add('up');
-      const stay = (type === 'boxy' ? 520 : type === 'bomber' ? 1100 : 750) + Math.random() * 400 * speed;
+      const stay = c.stay * (fever ? 0.8 : 1) + Math.random() * 400 * speed;
       s.timer = setTimeout(() => { if (!s.el.classList.contains('hit')) hide(s); }, stay);
     }
-    spawnTimer = setTimeout(spawn, 260 + Math.random() * 300 * Math.max(0.6, left / DURATION));
+    const gap = (260 + Math.random() * 300 * speed()) * (fever ? 0.55 : 1);
+    spawnTimer = setTimeout(spawn, gap);
   }
+  const speed = () => Math.max(0.6, left / DURATION);
 
   function start() {
     $('intro').classList.remove('show'); $('result').classList.remove('show');
     holes.forEach(s => { clearTimeout(s.timer); hide(s); });
-    score = 0; left = DURATION; running = true; counts = {};
+    score = 0; left = DURATION; running = true; counts = {}; frozenUntil = 0; fever = false; setCombo(0);
+    board.classList.remove('fever', 'frozen');
     $('score').textContent = 0; $('time').textContent = left; $('bar').style.width = '100%';
     $('startBtn').textContent = '게임 중…'; $('startBtn').disabled = true;
     clearInterval(tick); clearTimeout(spawnTimer);
     tick = setInterval(() => {
       left--; $('time').textContent = left; $('bar').style.width = (left / DURATION * 100) + '%';
+      if (left === FEVER_AT) { fever = true; board.classList.add('fever'); banner('피버 타임!'); vib([30, 30, 30, 30, 60]); }
       if (left <= 0) end();
     }, 1000);
     spawn();
@@ -229,14 +296,20 @@
   function end() {
     running = false; clearInterval(tick); clearTimeout(spawnTimer);
     holes.forEach(s => { clearTimeout(s.timer); hide(s); });
+    board.classList.remove('fever', 'frozen'); fever = false;
     $('startBtn').textContent = '게임 시작'; $('startBtn').disabled = false;
-    const win = score >= GOAL;
+    const tier = tierFor(score), next = TIERS.find(t => score < t.min);
+    const isBest = score > best; if (isBest) { best = score; localStorage.setItem(BEST_KEY, best); $('best').textContent = best; }
     $('resScore').textContent = score + '점';
-    $('resStats').textContent = '피키 ' + (counts.picky || 0) + ' · 박시 ' + (counts.boxy || 0) + ' · 폭탄 ' + (counts.bomber || 0);
-    $('resTitle').textContent = win ? '축하해요!' : '시간 끝!';
-    $('resMsg').textContent = win ? GOAL + '점을 넘겼어요. 쿠폰을 받으세요!' : '아쉬워요! ' + (GOAL - score) + '점만 더 얻으면 쿠폰을 받을 수 있어요.';
-    $('coupon').hidden = !win;
-    $('couponText').textContent = COUPON;
+    $('resStats').textContent = Object.entries(CHARS).filter(([k]) => counts[k]).map(([k, c]) => c.name + ' ' + counts[k]).join(' · ') || '잡은 친구가 없어요';
+    $('newBest').innerHTML = isBest && score > 0 ? '<span class="newbest">최고 점수 갱신!</span>' : '';
+    $('resTitle').textContent = tier ? '축하해요!' : '시간 끝!';
+    $('resMsg').textContent = tier
+      ? (next ? next.min - score + '점만 더 얻으면 「' + next.text + '」 쿠폰이에요!' : '최고 등급 쿠폰을 받았어요!')
+      : '아쉬워요! ' + (GOAL - score) + '점만 더 얻으면 쿠폰을 받을 수 있어요.';
+    $('coupon').hidden = !tier;
+    $('couponText').textContent = tier ? '첫 구매대행 ' + tier.text : '';
+    $('tiersRes').innerHTML = tiersHtml(score);
     $('result').classList.add('show');
   }
 
